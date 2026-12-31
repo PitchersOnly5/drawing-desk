@@ -71,7 +71,7 @@ function pickCol(h){if(kitTab==='patterns'){kc[tgt]=h;LS.set('kc',kc);if(lastPat
 async function words(f){const s=await typeWords('');if(s)addPart({t:'text',s,f})}
 
 /* ---------- black lines ---------- */
-function setLineEdit(v,quiet){lineEdit=v&&!!lineC;$('lineBtn').hidden=!lineC;$('lineBtn').setAttribute('aria-pressed',lineEdit);if(!doc)return;restack();if(quiet)return;kitClose();closePop();if(lineEdit){if(tool!=='eraser')setTool('pen');toast('Erase the black lines or draw new ones. Tap Edit lines again to color.',4500)}else{setTool('marker');toast('Back to coloring.')}}
+function setLineEdit(v,quiet){lineEdit=v&&!!lineC;$('lineBtn').hidden=!lineC;$('lineBtn').setAttribute('aria-pressed',lineEdit);if(!doc)return;restack();traceSync();if(quiet)return;kitClose();closePop();if(lineEdit){if(tool!=='eraser')setTool('pen');toast('Erase the black lines or draw new ones. Tap Edit lines again to color.',4500)}else{setTool('marker');toast('Back to coloring.')}}
 // Jersey drawings from before "See it for real" are recognized by their lines.
 async function spotJersey(){if(W!==2048||H!==1536)return;const f=async s=>{const c=mk(128,96,true);c.x.drawImage(s,0,0,128,96);return c.x.getImageData(0,0,128,96).data};const c=mk(2048,1536);c.x.drawImage(await loadImg(svgUrl(PAGES[0].svg())),0,0);const a=await f(toLines(c)),b=await f(lineC);let d=0,t=0;for(let i=3;i<a.length;i+=4){d+=Math.abs(a[i]-b[i]);t+=a[i]}if(d<t*.12)doc.kind='jersey'}
 
