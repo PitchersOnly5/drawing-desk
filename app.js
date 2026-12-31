@@ -19,7 +19,7 @@ const imgOfBlob=async b=>{const u=URL.createObjectURL(b);try{return await loadIm
 const TOOLS={
  pencil:{n:'Pencil',s:9,a:.85,min:2,max:60},pen:{n:'Pen',s:10,a:1,min:2,max:80},marker:{n:'Marker',s:46,a:.55,min:8,max:160},
  crayon:{n:'Crayon',s:34,a:.95,min:8,max:140},paint:{n:'Paintbrush',s:44,a:.92,min:4,max:200},spray:{n:'Spray paint',s:130,a:1,min:30,max:400},
- eraser:{n:'Eraser',s:60,a:1,min:6,max:300},fill:{n:'Fill',s:1,a:1,min:1,max:1}};
+ eraser:{n:'Eraser',s:60,a:1,min:6,max:300},fill:{n:'Fill',s:1,a:1,min:1,max:1},tint:{n:'Change color',s:40,a:1,min:10,max:160}};
 const sizes=LS.get('sizes',{}),strengths=LS.get('strengths',{});
 let tool='pen',color=LS.get('color','#1b1b1f'),mirror=false,inside=true,penSeen=LS.get('pen',false),fingerDraws=LS.get('finger',!penSeen),pMin=1,pMax=0,realPressure=LS.get('pressure',false);
 const COLORS=['#1b1b1f','#6d7278','#b9bec3','#ffffff','#7a4a2a','#b5784a','#e8b88f','#f9dcc4','#c4242b','#f0503c','#f58a2c','#ffc93c','#fff06a','#9bd13c','#2f9e52','#14695a','#45c4c0','#5cb8f2','#2468d6','#1c2f6b','#6b3fb5','#b566d9','#f06cae','#ffb6cf'];
@@ -31,35 +31,36 @@ function toolSvg(t,c){const body='#fff',o='stroke="#142b29" stroke-width="2.500"
  paint:`<path d="M0 17L46 14V30L0 27z" fill="#c98b4e" ${o}/><path d="M46 12H64V32H46z" fill="#cfd6d8" ${o}/><path d="M64 12Q82 10 94 22Q82 34 64 32z" fill="${w}" ${o}/>`,
  spray:`<path d="M0 5H62Q72 7 72 14V30Q72 37 62 39H0z" fill="${w}" ${o}/><path d="M20 5V39M50 5V39" ${o}/><path d="M72 15H84V29H72z" fill="${body}" ${o}/>`,
  eraser:`<path d="M0 8H56V36H0z" fill="#3b7dd8" ${o}/><path d="M56 8H78Q86 8 86 16V28Q86 36 78 36H56z" fill="#ffb3bd" ${o}/>`,
- fill:`<path d="M34 12L70 4L82 30L48 42z" fill="${body}" ${o}/><path d="M74 13Q94 14 90 36Q86 40 84 34Q84 24 78 22z" fill="${w}" ${o}/><path d="M34 12Q50 -4 70 4" fill="none" ${o}/>`}[t];
+ fill:`<path d="M34 12L70 4L82 30L48 42z" fill="${body}" ${o}/><path d="M74 13Q94 14 90 36Q86 40 84 34Q84 24 78 22z" fill="${w}" ${o}/><path d="M34 12Q50 -4 70 4" fill="none" ${o}/>`,
+ tint:`<path d="M0 17H40V27H0z" fill="${body}" ${o}/><path d="M40 12H50V32H40z" fill="#142b29" ${o}/><path d="M72 3L78 15L91 17L81 26L84 39L72 32L60 39L63 26L53 17L66 15z" fill="${w}" ${o}/>`}[t];
  return`<svg viewBox="0 0 104 44">${g}</svg>`}
 function drawTools(){$('tools').innerHTML=Object.keys(TOOLS).map(t=>`<button data-t="${t}" aria-label="${TOOLS[t].n}" aria-pressed="${t===tool}">${toolSvg(t,color)}</button>`).join('')}
 const sizeOf=t=>sizes[t]??TOOLS[t].s,strOf=t=>strengths[t]??100;
 const toSl=(t,v)=>{const{min,max}=TOOLS[t];return max===min?0:100*Math.log(v/min)/Math.log(max/min)},fromSl=(t,v)=>TOOLS[t].min*Math.pow(TOOLS[t].max/TOOLS[t].min,v/100);
-function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);$('size').value=toSl(t,sizeOf(t));$('size').disabled=t==='fill';$('strength').value=strOf(t)}
+function setTool(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);$('size').value=toSl(t,sizeOf(t));$('size').disabled=t==='fill';$('sizeName').textContent=t==='tint'?'Area':'Size';$('strength').value=strOf(t)}
 function setColor(c,rebuild=true){color=c;LS.set('color',c);$('current').style.background=c;for(const b of $('wells').children)b.setAttribute('aria-pressed',b.dataset.c===c);if(rebuild)drawTools();if(tool==='eraser')setTool('pen')}
 
 /* ---------- document ---------- */
 let doc=null,W=0,H=0,view={x:0,y:0,s:1},undoS=[],redoS=[],dirty=false,saveT,saving=null,nextId=1;
-let strokeC,beforeC,maskC,lineC,partsC,grain,lineEdit=false;
+let strokeC,beforeC,maskC,lineC,partsC,grain,lineEdit=false,guideEl=null;
 // The black lines behave like a layer while he edits them. Clearing the blob makes them save again.
 const LINES={vis:true,op:1,get c(){return lineC},get blob(){return null},set blob(v){doc.line=null;doc.lineA=null}};
 const act=()=>lineEdit&&lineC?LINES:doc.layers[doc.active];
 const ctxLayer=(o={})=>{const c=mk(W,H,false);if(o.img)c.x.drawImage(o.img,0,0);return{id:nextId++,c,name:o.name||'Layer',op:o.op??1,vis:o.vis??true,blob:o.blob||null}};
 function makeGrain(){const g=mk(256,256),d=g.x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){d.data[i+3]=Math.random()*255}g.x.putImageData(d,0,0);const o=mk(512,512);o.x.drawImage(g,0,0,512,512);const q=o.x.getImageData(0,0,512,512);for(let i=3;i<q.data.length;i+=4)q.data[i]=q.data[i]>88?255:0;o.x.putImageData(q,0,0);return o}
-function restack(){const s=$('stage');s.replaceChildren();doc.layers.forEach((l,i)=>{l.c.style.opacity=l.op;l.c.style.display=l.vis?'':'none';s.append(l.c);if(i===doc.active&&!lineEdit)s.append(strokeC)});if(lineC)s.append(lineC);if(lineEdit)s.append(strokeC);s.append(partsC)}
+function restack(){const s=$('stage');s.replaceChildren();doc.layers.forEach((l,i)=>{l.c.style.opacity=l.op;l.c.style.display=l.vis?'':'none';s.append(l.c);if(i===doc.active&&!lineEdit)s.append(strokeC)});if(lineC)s.append(lineC);if(lineEdit)s.append(strokeC);s.append(partsC);if(guideEl)s.append(guideEl)}
 async function openDoc(rec){
  W=rec.w;H=rec.h;strokeC=mk(W,H);beforeC=mk(W,H);maskC=mk(W,H);partsC=mk(W,H);lineEdit=false;grain=grain||makeGrain();lineC=null;
- doc={id:rec.id,created:rec.created,layers:[],active:0,line:rec.line||null,kind:rec.kind||null,opts:rec.opts||{},parts:rec.parts||[],pin:rec.pin||null};
+ doc={id:rec.id,created:rec.created,layers:[],active:0,line:rec.line||null,kind:rec.kind||null,opts:rec.opts||{},parts:rec.parts||[],pin:rec.pin||null,coach:rec.coach||null};guideEl=null;
  for(const l of rec.layers)doc.layers.push(ctxLayer({...l,img:l.blob?await imgOfBlob(l.blob):l.img}));
  if(!doc.layers.length)doc.layers.push(ctxLayer({name:'Layer 1'}));
  doc.active=clamp(rec.active??doc.layers.length-1,0,doc.layers.length-1);
  if(rec.line){lineC=mk(W,H);lineC.x.drawImage(await imgOfBlob(rec.line),0,0);doc.lineA=null}
  if(!doc.kind&&lineC)await spotJersey();if(doc.parts.length)await loadFonts();drawParts();
  undoS=[];redoS=[];dirty=!!rec.fresh;$('stage').style.width=W+'px';$('stage').style.height=H+'px';
- $('gallery').hidden=true;$('editor').hidden=false;$('inside').hidden=!lineC;setTool(lineC?'marker':'pen');restack();kitClose();setLineEdit(false,true);fit();hist();closePop();showPin();if(dirty)queueSave()}
+ $('gallery').hidden=true;$('editor').hidden=false;$('inside').hidden=!lineC;setTool(lineC?'marker':'pen');restack();kitClose();setLineEdit(false,true);coachShow();fit();hist();closePop();showPin();if(dirty)queueSave()}
 function lineAlpha(){if(!lineC)return null;if(!doc.lineA){const d=lineC.x.getImageData(0,0,W,H).data,a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];doc.lineA=a}return doc.lineA}
-function fit(){const r=$('desk').getBoundingClientRect(),tray=$('tray').offsetHeight||$('kit').offsetHeight,L=96,T=62,aw=r.width-L-20,ah=r.height-T-tray-24;view.s=Math.min(aw/W,ah/H);view.x=L+(aw-W*view.s)/2;view.y=T+(ah-H*view.s)/2;place()}
+function fit(){const r=$('desk').getBoundingClientRect(),tray=$('tray').offsetHeight||$('kit').offsetHeight,L=96,T=62+($('coach').hidden?0:$('coach').offsetHeight+10),aw=r.width-L-20,ah=r.height-T-tray-24;view.s=Math.min(aw/W,ah/H);view.x=L+(aw-W*view.s)/2;view.y=T+(ah-H*view.s)/2;place()}
 const place=()=>{$('stage').style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;placeSel()};
 function composite(w=W,h=H,noLine){const c=mk(w,h),x=c.x;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';for(const l of doc.layers)if(l.vis){x.globalAlpha=l.op;x.drawImage(l.c,0,0,w,h)}x.globalAlpha=1;if(lineC&&!noLine)x.drawImage(lineC,0,0,w,h);x.drawImage(partsC,0,0,w,h);return c}
 function queueSave(){dirty=true;clearTimeout(saveT);saveT=setTimeout(save,1500)}
@@ -68,7 +69,7 @@ async function save(){clearTimeout(saveT);if(saving)await saving;if(!doc||!dirty
   const th=await blobOf(composite(Math.round(W/4),Math.round(H/4)));const layers=[];
   for(const l of d.layers){const b=l.blob||await blobOf(l.c);l.blob=b;layers.push({blob:await bytes(b),name:l.name,op:l.op,vis:l.vis})}
   if(lineC&&!d.line)d.line=await blobOf(lineC);const line=await bytes(d.line),thumb=await bytes(th),now=Date.now();
-  await idb('readwrite',(s,t)=>{t.put({id:d.id,updated:now,thumb});return s.put({id:d.id,created:d.created,updated:now,w:d.layers[0].c.width,h:d.layers[0].c.height,layers,active:d.active,line,kind:d.kind,opts:d.opts,parts:JSON.parse(JSON.stringify(d.parts)),pin:d.pin})});
+  await idb('readwrite',(s,t)=>{t.put({id:d.id,updated:now,thumb});return s.put({id:d.id,created:d.created,updated:now,w:d.layers[0].c.width,h:d.layers[0].c.height,layers,active:d.active,line,kind:d.kind,opts:d.opts,parts:JSON.parse(JSON.stringify(d.parts)),pin:d.pin,coach:d.coach})});
  }catch(e){console.error(e);dirty=true;toast("Couldn't save. The iPad may be out of space.",5000)}})();await saving;saving=null}
 async function closeDoc(){endStroke(true);if(saving)await saving;if(dirty)await save();if(dirty){toast("This drawing isn't saved yet, so it's staying open.",5000);queueSave();return}
  $('stage').replaceChildren();for(const c of[strokeC,beforeC,maskC,lineC,partsC,...doc.layers.map(l=>l.c)])if(c)c.width=c.height=0;doc=null;lineC=null;undoS=[];redoS=[];closePop();kitClose();$('pin').hidden=true;$('editor').hidden=true;$('gallery').hidden=false;await showDocs()}
@@ -132,7 +133,7 @@ function sample(e){const x=(e.clientX-view.x)/view.s,y=(e.clientY-view.y)/view.s
  else{const v=l?Math.hypot(e.clientX-l.cx,e.clientY-l.cy)/Math.max(1,now-l.t):0,want=l?1-Math.min(.72,v/3.500):.62;p=l?lerp(l.p,want,.22):.62}
  let al=e.altitudeAngle;if(al==null&&(e.tiltX||e.tiltY))al=Math.PI/2-Math.min(1.500,Math.hypot(e.tiltX,e.tiltY)*Math.PI/180);const sh=pen&&al>.05?clamp((.85-al)/.5,0,1):0;return{x,y,p,sh,cx:e.clientX,cy:e.clientY,t:now}}
 function startStroke(e){const l=act();if(!l.vis){toast('This layer is hidden. Turn it back on in Layers.');return}
- const p0=sample(e);if(tool==='fill'){doFill(p0.x,p0.y);if(mirror&&Math.abs(W-2*p0.x)>4)doFill(W-p0.x,p0.y);return}
+ const p0=sample(e);if(tool==='tint'){doTint(p0.x,p0.y);return}if(tool==='fill'){doFill(p0.x,p0.y);if(mirror&&Math.abs(W-2*p0.x)>4)doFill(W-p0.x,p0.y);return}
  const er=tool==='eraser',ink=lineEdit&&!er;st={id:e.pointerId,type:e.pointerType,t:ink?'pen':tool,size:ink?Math.min(24,sizeOf('pen')):sizeOf(tool),l,er,len:0,at:0,fr:null,dirty:null,raw:p0,sm:p0,mid:p0,n:0,usesP:realPressure&&e.pointerType==='pen'};
  beforeC.x.globalCompositeOperation='copy';if(er){beforeC.x.drawImage(l.c,0,0);st.ctx=l.c.x;st.ctx.save();st.ctx.globalCompositeOperation='destination-out'}
  else{strokeC.x.clearRect(0,0,W,H);st.ctx=strokeC.x;st.op=ink?1:TOOLS[tool].a*strOf(tool)/100;strokeC.style.opacity=st.op*l.op;strokeC.style.mixBlendMode=!ink&&tool==='marker'?'multiply':'normal';st.mask=!!(inside&&lineC&&!ink&&p0.x>=0&&p0.y>=0&&p0.x<W&&p0.y<H&&buildMask(p0.x,p0.y))}
@@ -205,10 +206,11 @@ async function usePhoto(f){let img;try{img=await imgOfBlob(f)}catch{toast("That 
  const land=img.naturalWidth>=img.naturalHeight,w=land?2048:1536,h=land?1536:2048,k=Math.min(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;
  const put=(cw,ch,bg)=>{const c=mk(cw,ch),q=cw/w;if(bg){c.x.fillStyle='#fff';c.x.fillRect(0,0,cw,ch)}c.x.imageSmoothingQuality='high';c.x.drawImage(img,(w-iw)/2*q,(h-ih)/2*q,iw*q,ih*q);return c};
  const small=put(w/2,h/2,true);let det=50,out=outline(small,w/2,h/2,det);
- const done=sheet('<h2>Use a photo</h2><canvas id="preview"></canvas><div class="row"><span>Detail</span><input id="detail" type="range" min="0" max="100" value="50" aria-label="Detail"></div><div class="row"><button class="btn go" data-v="color">Color it</button><button class="btn" data-v="paint">Paint on it</button><button class="btn" data-v="trace">Trace it</button><button class="btn" data-v="x">Cancel</button></div>');
+ const done=sheet('<h2>Use a photo</h2><canvas id="preview"></canvas><div class="row"><span>Detail</span><input id="detail" type="range" min="0" max="100" value="50" aria-label="Detail"></div><div class="row"><button class="btn go" data-v="change">Change colors</button><button class="btn" data-v="color">Color it</button><button class="btn" data-v="paint">Paint on it</button><button class="btn" data-v="trace">Trace it</button><button class="btn" data-v="x">Cancel</button></div>');
  const show=()=>{const c=$('preview');c.width=w/2;c.height=h/2;c.getContext('2d').drawImage(out,0,0)};show();$('detail').onchange=e=>{det=+e.target.value;out=outline(small,w/2,h/2,det);show()};
  const v=await done;if(v==='color'){const c=mk(w,h);c.x.imageSmoothingQuality='high';c.x.drawImage(out,0,0,w,h);await openDoc(newRec(w,h,{line:await blobOf(toLines(c)),fresh:true}))}
- if(v==='paint')await openDoc(newRec(w,h,{fresh:true,layers:[{img:put(w,h),name:'Photo'}]}));
+ if(v==='change'){await openDoc(newRec(w,h,{fresh:true,layers:[{img:put(w,h),name:'Photo'},{name:'Layer 1'}]}));setTool('tint');toast('Pick a color, then tap part of the picture.',4000)}
+ if(v==='paint')await openDoc(newRec(w,h,{fresh:true,layers:[{img:put(w,h),name:'Photo'},{name:'Layer 1'}]}));
  if(v==='trace')await openDoc(newRec(w,h,{fresh:true,layers:[{img:put(w,h),name:'Photo',op:.4},{name:'Layer 1'}]}))}
 const sharePic=()=>shareCanvas(composite());
 async function shareCanvas(c){const b=await blobOf(c),f=new File([b],'drawing.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast("Couldn't open the share menu. Try again.")}return}
@@ -218,8 +220,9 @@ const TIPS=[
  ['Fingers',[['Undo','Tap with two fingers.'],['Redo','Tap with three fingers.'],['Zoom and move','Pinch, or drag with two fingers.']]],
  ['Brushes',[['Pencil','Tilt it to shade wide and light.'],['Pen and paintbrush','Go fast for thin lines, slow for thick ones.'],['Marker','Go over a spot again to make it darker.'],['Spray paint','Hold still and it builds up.'],['Strength','Slide it down for see-through color.']]],
  ['Colors',[['Mix your own','Tap the big color circle in the corner.'],['Fill','Tap once to color a whole area.']]],
+ ['Photos',[['Change colors','Tap Use a photo, then Change colors. Pick a color and tap part of the picture. Slide Area to grab more or less.'],['White, gray or black things','Each tap colors one part and stops at the seams. Slide Area up to get the whole thing.']]],
  ['Coloring pages',[['Stay in lines','Your color stays in the area you start in. Turn it off to color over everything.'],['Eraser','It only erases your color, never the black lines.'],['Edit lines','Turn it on to erase the black lines or draw new ones. Turn it off to color again.']]],
- ['Cool stuff',[['See it for real','Turns your jersey, hoodie or cologne into a real one. Drag to spin it, pinch to zoom.'],['Add','Put on words, numbers, logos, stripes and pockets. Drag to move, pull the yellow corner to resize and turn.'],['Mirror','Draw one side and the other side draws itself.'],['Trace a photo','Tap Use a photo, then Trace it. Hide the photo in Layers when you finish.'],['Inspiration','See a picture you like online? Press and hold it, tap Copy, then paste it here. Pin it next to your drawing and tap it to grab its colors.'],['Layers','Sketch on one and color on another, so your sketch stays safe.'],['Try new colors','Tap the three dots under a drawing to make a copy.'],['Save picture','Tap it, then Save Image. Your drawing goes to Photos.'],['No internet','The app still works. Your drawings stay on this iPad.']]]];
+ ['Cool stuff',[['Coach','Tap Draw with the coach. Pick a lesson or type your own idea. Draw over the dashed lines.'],['See it for real','Turns your jersey, hoodie or cologne into a real one. Drag to spin it, pinch to zoom.'],['Add','Put on words, numbers, logos, stripes and pockets. Drag to move, pull the yellow corner to resize and turn.'],['Mirror','Draw one side and the other side draws itself.'],['Trace a photo','Tap Use a photo, then Trace it. Hide the photo in Layers when you finish.'],['Inspiration','See a picture you like online? Press and hold it, tap Copy, then paste it here. Pin it next to your drawing and tap it to grab its colors.'],['Layers','Sketch on one and color on another, so your sketch stays safe.'],['Try new colors','Tap the three dots under a drawing to make a copy.'],['Save picture','Tap it, then Save Image. Your drawing goes to Photos.'],['No internet','The app still works. Your drawings stay on this iPad.']]]];
 const showTips=()=>{closePop();sheet('<div class="bar"><h2>Tips</h2><button class="btn go" data-v="x">Done</button></div><div class="tipCols">'+TIPS.map(([h,l])=>`<section><h3>${h}</h3><dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>`).join('')+'</div>');$('sheetBox').scrollTop=0};
 document.querySelectorAll('.tips').forEach(b=>b.onclick=showTips);
 
@@ -242,6 +245,6 @@ $('finger').onclick=()=>setFinger(!fingerDraws);$('finger').setAttribute('aria-p
 $('layersBtn').onclick=()=>popKind==='layers'?closePop():layersPop();$('current').onclick=()=>popKind==='color'?closePop():colorPop();
 $('tools').onclick=e=>{const b=e.target.closest('[data-t]');if(b){setTool(b.dataset.t);closePop()}};
 $('wells').innerHTML=COLORS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');$('wells').onclick=e=>{const b=e.target.closest('[data-c]');if(b){setColor(b.dataset.c);closePop()}};
-let dotT;$('size').oninput=e=>{sizes[tool]=fromSl(tool,+e.target.value);LS.set('sizes',sizes);const d=$('dot');d.style.width=d.style.height=sizes[tool]*view.s+'px';d.style.background=tool==='eraser'?'#fff':color;d.classList.add('on');clearTimeout(dotT);dotT=setTimeout(()=>d.classList.remove('on'),500)};
+$('size').onchange=()=>{if(tool==='tint'&&doc)tintAgain()};let dotT;$('size').oninput=e=>{sizes[tool]=fromSl(tool,+e.target.value);LS.set('sizes',sizes);if(tool==='tint')return;const d=$('dot');d.style.width=d.style.height=sizes[tool]*view.s+'px';d.style.background=tool==='eraser'?'#fff':color;d.classList.add('on');clearTimeout(dotT);dotT=setTimeout(()=>d.classList.remove('on'),500)};
 $('strength').oninput=e=>{strengths[tool]=+e.target.value;LS.set('strengths',strengths)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&doc){if(st)endStroke(true);save()}});addEventListener('pagehide',()=>{if(doc)save()});

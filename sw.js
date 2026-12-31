@@ -1,5 +1,5 @@
 // Newest version when online; the saved copy when offline or when the connection takes over 2 seconds.
-const C='desk-v4',F=['./','index.html','style.css','pages.js','app.js','kits.js','design.js','start.js','real.js','jersey.bin','hoodie.bin','fonts/graduate.woff2','fonts/anton.woff2','fonts/teko.woff2','fonts/bungee.woff2','fonts/permanentmarker.woff2','fonts/pacifico.woff2','fonts/cinzel.woff2','fonts/orbitron.woff2','manifest.webmanifest','icon-180.png','icon-512.png'];
+const C='desk-v5',F=['./','index.html','style.css','pages.js','app.js','kits.js','design.js','recolor.js','coach.js','start.js','real.js','jersey.bin','hoodie.bin','fonts/graduate.woff2','fonts/anton.woff2','fonts/teko.woff2','fonts/bungee.woff2','fonts/permanentmarker.woff2','fonts/pacifico.woff2','fonts/cinzel.woff2','fonts/orbitron.woff2','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

@@ -45,7 +45,7 @@ h1{color:#fff;font-size:40px;font-weight:800;margin:0 0 24px;letter-spacing:-.5p
 #desk{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:crosshair}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;isolation:isolate;box-shadow:0 8px 0 var(--deep)}
 #stage canvas{position:absolute;left:0;top:0;pointer-events:none}
-#tools{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
+#tools{position:absolute;left:0;top:calc(50% - 20px);transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
 #tools button{width:104px;height:60px;margin-left:-34px;transition:transform .16s;display:flex;align-items:center}
 #tools button svg{width:104px;height:44px;filter:drop-shadow(0 2px 0 rgba(10,35,33,.55))}
 #tools button[aria-pressed=true]{transform:translateX(30px)}
@@ -94,6 +94,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #preview{width:100%;max-height:52vh;object-fit:contain;border:2px solid var(--ink);display:block;background:#fff}
 #toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;text-align:center}
 #toast.on{opacity:1}
+#editor:has(#coach:not([hidden]))~#toast{top:166px}
 input[type=text]{-webkit-user-select:text;user-select:text;font:700 26px/1.2 inherit;font-family:inherit;width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;padding:0 16px;color:var(--ink)}
 .pages em{display:block;font-style:normal;color:#2468d6}
 #top .sun{background:var(--sun)}
@@ -139,6 +140,20 @@ input[type=text]{-webkit-user-select:text;user-select:text;font:700 26px/1.2 inh
 #real .btn{flex:none;pointer-events:auto}#real .btn[aria-pressed=true]{background:var(--ink);color:#fff}
 #realBacks{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:12px;justify-content:center;pointer-events:none}
 #realBacks button{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ink)}
+/* coach */
+#coach{position:absolute;left:96px;right:20px;top:calc(env(safe-area-inset-top) + 60px);min-height:76px;background:#fff;border-radius:14px;box-shadow:0 5px 0 var(--deep);display:flex;align-items:center;gap:10px;padding:8px 6px 12px 10px;overflow:hidden}
+#coach div{flex:1;min-width:0}#coach b{font-size:14px;color:#46615d}#coach p{margin:0;font-size:18px;line-height:1.22}
+#coach .btn{flex:none;height:48px}#coach .btn:disabled{opacity:.35}#coachNext{min-width:84px}
+#coachArt{flex:none;width:80px;height:60px;border-radius:8px;overflow:hidden;border:2px solid var(--ink)}#coachArt svg{width:100%;height:100%}
+#coachHide{flex:none;width:44px;height:48px;font-size:28px}
+#coachBar{position:absolute;left:0;bottom:0;height:5px;background:var(--sun)}
+.guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#1787e0;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20 18;opacity:.8}
+.guide .go{stroke:#f58a2c;stroke-width:12}
+.pages button>svg,.pages .mine{width:100%;border:2px solid var(--ink);display:block;margin-bottom:6px;aspect-ratio:4/3}
+.pages .mine{display:grid;place-items:center;background:var(--sun)}.mine svg{width:90px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.art svg{width:100%;max-height:66vh;border:2px solid var(--ink)}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:900px){#coach p{font-size:16px}#coach .btn{padding:0 11px}#coachArt{width:60px;height:46px}}
 @media(max-width:1500px){#top span{display:none}#top .keep span,#top #back span,#top #share span{display:inline}}
 @media(max-width:900px){#top #back span,#top #share span,#top .tips{display:none}#top{gap:5px}#top button{padding:0 9px}#wells button{width:32px;height:32px}#gallery{padding-left:24px;padding-right:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
