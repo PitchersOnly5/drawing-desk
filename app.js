@@ -238,4 +238,4 @@ let dotT;$('size').oninput=e=>{sizes[tool]=fromSl(tool,+e.target.value);LS.set('
 $('strength').oninput=e=>{strengths[tool]=+e.target.value;LS.set('strengths',strengths)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&doc){if(st)endStroke(true);save()}});addEventListener('pagehide',()=>{if(doc)save()});
 drawTools();setTool('pen');setColor(color);showDocs();navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
