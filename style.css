@@ -70,6 +70,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #tintBar[hidden]{display:none}
 #tintBar button{height:40px;padding:0 14px;border-radius:9px;font-size:15px;white-space:nowrap}
 #tintBar button[aria-pressed=true]{background:var(--sun)}
+#tintBar #tintHelp{width:40px;padding:0;border-radius:50%;background:var(--ink);color:#fff;font-size:20px;font-weight:800}
+.how{margin:0 0 18px;padding-left:26px}.how li{margin-bottom:12px;font-weight:500}.how b{display:block;font-weight:800;font-size:18px}
 #dot{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--ink);opacity:0;pointer-events:none;transition:opacity .3s}
 #dot.on{opacity:1;transition:none}
 #pop{position:absolute;background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 0 var(--deep);width:312px;z-index:5}
