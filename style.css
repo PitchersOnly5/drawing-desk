@@ -66,6 +66,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 #wells{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 #wells button{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.500px rgba(20,43,41,.35)}
 #wells button[aria-pressed=true]{box-shadow:0 0 0 3px var(--tray),0 0 0 6px var(--ink)}
+#tintBar{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:var(--tray);border-radius:12px;box-shadow:0 3px 0 var(--deep)}
+#tintBar[hidden]{display:none}
+#tintBar button{height:40px;padding:0 14px;border-radius:9px;font-size:15px;white-space:nowrap}
+#tintBar button[aria-pressed=true]{background:var(--sun)}
 #dot{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--ink);opacity:0;pointer-events:none;transition:opacity .3s}
 #dot.on{opacity:1;transition:none}
 #pop{position:absolute;background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 0 var(--deep);width:312px;z-index:5}

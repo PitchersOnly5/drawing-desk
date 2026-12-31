@@ -20,6 +20,8 @@ function findArea(c,px,py,tol){const w=W>>1,h=H>>1,s=mk(w,h,true);s.x.imageSmoot
  let wall=null;if(gray){// rough or grainy material needs a bigger jump before it counts as a seam
   const g=[];for(let y=Math.max(2,sy-26);y<Math.min(h-2,sy+26);y+=2)for(let x=Math.max(2,sx-26);x<Math.min(w-2,sx+26);x+=2){const i=y*w+x,k=i*3;if(near(i))g.push(Math.max(Math.abs(A[k-6]-A[k+6]),Math.abs(A[k-w*6]-A[k+w*6])))}
   g.sort((a,b)=>a-b);wall=seams(A,w,h,Math.max(tol*GT,(g[g.length*GQ|0]||0)*tol*GN))}
+ else{// a jump from one color to another (shorts to skin) is a wall too
+  wall=new Uint8Array(n);const t=Math.max(.02,Math.min(tol,C0)*GC);for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x,k=i*3,f=w*6;if(Math.hypot(A[k-5]-A[k+7],A[k-4]-A[k+8])>t||Math.hypot(A[k+1-f]-A[k+1+f],A[k+2-f]-A[k+2+f])>t)wall[i]=1}}
  const step=gray?tol*.3:tol*.5,seen=new Float32Array(n),Q=new Int32Array(n);let r=0,e=0,x0=w,y0=h,x1=0,y1=0;const hist=new Uint32Array(101);
  for(let d=2;d<14&&!e;d+=3)for(let y=sy-d;y<=sy+d;y++)for(let x=sx-d;x<=sx+d;x++)if(x>=0&&y>=0&&x<w&&y<h&&!seen[y*w+x]&&near(y*w+x)&&!(wall&&wall[y*w+x])){seen[y*w+x]=1;Q[e++]=y*w+x}
  const go=(i,j)=>{if(seen[j]||(wall&&wall[j])||!near(j))return;const u=i*3,v=j*3;if(Math.hypot((A[u]-A[v])*(gray?1:.4),A[u+1]-A[v+1],A[u+2]-A[v+2])>step)return;seen[j]=1;Q[e++]=j};
@@ -35,18 +37,28 @@ function backdrop(A,p,w,h){const n=w*h,o=new Uint8Array(n),Q=new Int32Array(n);l
  const by=c=>m.map(i=>A[i*3+c]).sort((u,v)=>u-v)[m.length>>1];L=by(0);a=by(1);b=by(2);const ok=i=>p[i*4+3]>250&&Math.abs(A[i*3]-L)<BG&&Math.hypot(A[i*3+1]-a,A[i*3+2]-b)<.03,on=m.filter(ok);if(on.length<m.length*.6)return o;
  for(const i of on)if(!o[i]){o[i]=1;Q[e++]=i}
  while(r<e){const i=Q[r++],x=i%w;for(const j of[x?i-1:i,x<w-1?i+1:i,i>=w?i-w:i,i<n-w?i+w:i])if(!o[j]&&ok(j)){o[j]=1;Q[e++]=j}}return o}
-const BG=.012,GT=.12,GR=3,GN=32,GQ=.5;
+const BG=.012,GT=.12,GR=3,GN=32,GQ=.5,GC=.35;
 function seams(A,w,h,t){const n=w*h,o=new Uint8Array(n),q=new Uint8Array(n);for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=(y*w+x)*3;if(Math.abs(A[i-6]-A[i+6])>t||Math.abs(A[i-w*6]-A[i+w*6])>t||A[i-6]+A[i+6]-2*A[i]>t||A[i-w*6]+A[i+w*6]-2*A[i]>t)o[y*w+x]=1}
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;q[i]=o[i]|o[i-1]|o[i+1]|o[i-w]|o[i+w]}return q}
 function tintLayer(x,y){const at=l=>{const d=l.c.x.getImageData(x,y,1,1).data;return d[3]*l.op>40};const a=doc.layers[doc.active];if(a.vis&&at(a))return a;for(let i=doc.layers.length-1;i>=0;i--){const l=doc.layers[i];if(l!==a&&l.vis&&l.c.x.getImageData(x,y,1,1).data[3]>40)return l}return null}
 let lastTint=null;
-function doTint(px,py){const x=Math.floor(px),y=Math.floor(py);if(x<0||y<0||x>=W||y>=H)return;if(lineEdit)setLineEdit(false);const l=tintLayer(x,y);if(!l){toast('Tap on a picture or on something you colored.');return}
- const R=findArea(l.c,x,y,sizeOf('tint')/400);if(!R)return;const u=patch(l,[R.x,R.y,R.x+R.w*2,R.y+R.h*2],l.c),w=u.d.width,h=u.d.height,o=new ImageData(new Uint8ClampedArray(u.d.data),w,h),D=o.data,T=[0,0,0],V=[0,0,0],N=[0,0,0];lab(...rgb(color),T,0);
- const Lt=clamp(T[0],.24,.955),ca=T[1],cb=T[2],Lr=R.L,al=strOf('tint')/100,pw=clamp(Lr/.5,.45,1.7);
- for(let Y=0;Y<h;Y++){const fy=clamp(Y/2-.25,0,R.h-1),y0=fy|0,y1=Math.min(R.h-1,y0+1),ty=fy-y0;for(let X=0;X<w;X++){const fx=clamp(X/2-.25,0,R.w-1),x0=fx|0,x1=Math.min(R.w-1,x0+1),tx=fx-x0;
-  const m=((R.m[y0*R.w+x0]*(1-tx)+R.m[y0*R.w+x1]*tx)*(1-ty)+(R.m[y1*R.w+x0]*(1-tx)+R.m[y1*R.w+x1]*tx)*ty)*al;if(m<.004)continue;const k=(Y*w+X)*4;if(!D[k+3])continue;lab(D[k],D[k+1],D[k+2],V,0);
-  let L,c;if(V[0]<=Lr){const q=(V[0]/Lr)**pw;L=Lt*q;c=q**.6}else{const q=(V[0]-Lr)/Math.max(.3,1-Lr)*.85;L=Lt+(1-Lt)*q;c=(1-q)**.8}
+/* recolors one pixel: S is where the light and shadow come from, D is what gets changed, Lr is how light the part is overall */
+function shader(Lr){const T=[0,0,0],V=[0,0,0],N=[0,0,0];lab(...rgb(color),T,0);const Lt=clamp(T[0],.24,.955),ca=T[1],cb=T[2],pw=clamp(Lr/.5,.45,1.7);
+ return(S,D,k,m)=>{lab(S[k],S[k+1],S[k+2],V,0);let L,c;if(V[0]<=Lr){const q=(V[0]/Lr)**pw;L=Lt*q;c=q**.6}else{const q=(V[0]-Lr)/Math.max(.3,1-Lr)*.85;L=Lt+(1-Lt)*q;c=(1-q)**.8}
   unlab(L,ca*c,cb*c,N,0);D[k]+=(N[0]-D[k])*m;D[k+1]+=(N[1]-D[k+1])*m;D[k+2]+=(N[2]-D[k+2])*m}}
- l.c.x.putImageData(o,u.x,u.y);l.blob=null;pushUndo(u);lastTint={u,x,y,color}}
+function doTint(px,py){const x=Math.floor(px),y=Math.floor(py);if(x<0||y<0||x>=W||y>=H)return;if(lineEdit)setLineEdit(false);const l=tintLayer(x,y);if(!l){toast('Tap on a picture or on something you colored.');return}
+ const R=findArea(l.c,x,y,sizeOf('tint')/400);if(!R)return;const u=patch(l,[R.x,R.y,R.x+R.w*2,R.y+R.h*2],l.c),w=u.d.width,h=u.d.height,o=new ImageData(new Uint8ClampedArray(u.d.data),w,h),D=o.data,al=strOf('tint')/100,px1=shader(R.L);
+ for(let Y=0;Y<h;Y++){const fy=clamp(Y/2-.25,0,R.h-1),y0=fy|0,y1=Math.min(R.h-1,y0+1),ty=fy-y0;for(let X=0;X<w;X++){const fx=clamp(X/2-.25,0,R.w-1),x0=fx|0,x1=Math.min(R.w-1,x0+1),tx=fx-x0;
+  const m=((R.m[y0*R.w+x0]*(1-tx)+R.m[y0*R.w+x1]*tx)*(1-ty)+(R.m[y1*R.w+x0]*(1-tx)+R.m[y1*R.w+x1]*tx)*ty)*al,k=(Y*w+X)*4;if(m>=.004&&D[k+3])px1(D,D,k,m)}}
+ l.c.x.putImageData(o,u.x,u.y);l.blob=null;pushUndo(u);(l.tones=l.tones||{})[color]=R.L;lastTint={u,x,y,color}}
+/* fixing by hand: brush the color on, or put the photo back */
+function brushLayer(x,y){if(lineEdit)setLineEdit(false);x=clamp(Math.floor(x),0,W-1);y=clamp(Math.floor(y),0,H-1);if(tintMode!=='back'){const l=tintLayer(x,y);if(!l)toast('Draw on a picture or on something you colored.');return l}
+ const l=doc.layers.slice().reverse().find(l=>l.vis&&l.photo);if(!l)toast(doc.layers.some(l=>l.name==='Photo')?'This photo was added before Put it back came out. Add it again to use this.':'Put it back works on photos. Use Undo here.',3500);return l||null}
+function brushTint(l,r,s){const u=patch(l,r,l.c);if(!u)return;const w=u.d.width,h=u.d.height,M=strokeC.x.getImageData(u.x,u.y,w,h).data,o=new ImageData(new Uint8ClampedArray(u.d.data),w,h),D=o.data,al=s.tb==='back'?1:s.op;let S=u.d.data;
+ if(l.photo){const c=mk(w,h);c.x.drawImage(l.photo,-u.x,-u.y);S=c.x.getImageData(0,0,w,h).data}
+ if(s.tb==='back'){for(let k=0;k<D.length;k+=4){const m=M[k+3]/255;if(m)for(let c=0;c<4;c++)D[k+c]+=(S[k+c]-D[k+c])*m}}
+ else{let Lr;{const g=new Uint32Array(101),V=[0,0,0];let n=0,t=0;for(let k=0;k<D.length;k+=16)if(M[k+3]>128&&S[k+3]){lab(S[k],S[k+1],S[k+2],V,0);g[clamp(V[0]*100|0,0,100)]++;n++}let i=0;while(i<100&&(t+=g[i])<n*.55)i++;Lr=Math.max(.08,i/100);const t0=l.tones&&l.tones[color];if(t0&&Math.abs(t0-Lr)<.12)Lr=t0} // match the tapped part next to it, unless this spot is much darker or lighter
+  const px1=shader(Lr);for(let k=0;k<D.length;k+=4){const m=M[k+3]/255*al;if(m>.004&&D[k+3]&&S[k+3])px1(S,D,k,m)}}
+ l.c.x.putImageData(o,u.x,u.y);l.blob=null;pushUndo(u)}
 /* moving the Area slider redoes the last tap */
 function tintAgain(){const t=lastTint;if(!t||undoS[undoS.length-1]!==t.u)return;undoS.pop();swap(t.u);const c=color;color=t.color;doTint(t.x,t.y);color=c;hist()}
