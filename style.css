@@ -165,3 +165,6 @@ input[type=text]{-webkit-user-select:text;user-select:text;font:700 26px/1.2 inh
 @media(max-width:1500px){#top span{display:none}#top .keep span,#top #back span,#top #share span{display:inline}}
 @media(max-width:900px){#top #back span,#top #share span,#top .tips{display:none}#top{gap:5px}#top button{padding:0 9px}#wells button{width:32px;height:32px}#gallery{padding-left:24px;padding-right:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#whoRow .chip{height:44px;padding:0 18px;border-radius:10px;font-size:16px;box-shadow:inset 0 0 0 1.5px rgba(20,43,41,.35)}
+#whoRow .chip[aria-pressed=true]{background:var(--sun);box-shadow:none}
