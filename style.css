@@ -10,6 +10,17 @@ svg{display:block}
 /* gallery */
 #gallery{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 32px) 40px 60px}
 h1{color:#fff;font-size:40px;font-weight:800;margin:0 0 24px;letter-spacing:-.5px}
+#gallery header{display:flex;justify-content:space-between;align-items:flex-start}
+#gallery .tips{display:flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:12px;background:var(--tray);font-size:18px}
+.tips svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tipCols{columns:2 300px;column-gap:36px}
+.tipCols section{break-inside:avoid;padding-bottom:22px}
+.tipCols h3{margin:0 0 4px;font-size:19px;font-weight:800}
+.tipCols dl{margin:0}
+.tipCols dt{font-weight:800;margin-top:9px}
+.tipCols dd{margin:0;font-weight:500}
+#sheetBox .bar{position:sticky;top:-24px;background:#fff;display:flex;justify-content:space-between;align-items:center;margin:-24px 0 10px;padding:16px 0 10px}
+#sheetBox .bar h2{margin:0}#sheetBox .bar .btn{flex:none;min-width:96px}
 .starts{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:40px}
 .starts button{background:var(--sun);display:flex;align-items:center;gap:12px;padding:12px 24px 12px 14px;border-radius:14px;font-size:19px;min-height:72px}
 .starts button:active{transform:translateY(2px)}

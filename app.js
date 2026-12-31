@@ -206,6 +206,15 @@ async function usePhoto(f){let img;try{img=await imgOfBlob(f)}catch{toast("That 
 async function sharePic(){const b=await blobOf(composite()),f=new File([b],'drawing.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast("Couldn't open the share menu. Try again.")}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='drawing.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 
+const TIPS=[
+ ['Fingers',[['Undo','Tap with two fingers.'],['Redo','Tap with three fingers.'],['Zoom and move','Pinch, or drag with two fingers.']]],
+ ['Brushes',[['Pencil','Tilt it to shade wide and light.'],['Pen and paintbrush','Go fast for thin lines, slow for thick ones.'],['Marker','Go over a spot again to make it darker.'],['Spray paint','Hold still and it builds up.'],['Strength','Slide it down for see-through color.']]],
+ ['Colors',[['Mix your own','Tap the big color circle in the corner.'],['Fill','Tap once to color a whole area.']]],
+ ['Coloring pages',[['Stay in lines','Your color stays in the area you start in. Turn it off to color over everything.'],['Eraser','It only erases your color, never the black lines.']]],
+ ['Cool stuff',[['Mirror','Draw one side and the other side draws itself.'],['Trace a photo','Tap Use a photo, then Trace the photo. Hide the photo in Layers when you finish.'],['Layers','Sketch on one and color on another, so your sketch stays safe.'],['Try new colors','Tap the three dots under a drawing to make a copy.'],['Save picture','Tap it, then Save Image. Your drawing goes to Photos.']]]];
+const showTips=()=>{closePop();sheet('<div class="bar"><h2>Tips</h2><button class="btn go" data-v="x">Done</button></div><div class="tipCols">'+TIPS.map(([h,l])=>`<section><h3>${h}</h3><dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>`).join('')+'</div>');$('sheetBox').scrollTop=0};
+document.querySelectorAll('.tips').forEach(b=>b.onclick=showTips);
+
 /* ---------- gallery ---------- */
 let urls=[];async function showDocs(){urls.forEach(URL.revokeObjectURL);urls=[];let a=[];try{a=await idb('readonly',(s,t)=>t.getAll())}catch(e){$('docs').innerHTML="<p>Saved drawings can't be opened. Close the app and open it again.</p>";return}
  a.sort((x,y)=>y.updated-x.updated);$('docs').innerHTML=a.length?a.map(d=>{const u=URL.createObjectURL(pic(d.thumb));urls.push(u);return`<div class="doc" data-id="${d.id}"><button data-o aria-label="Open drawing"><img src="${u}" alt=""></button><footer><span>${new Date(d.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><button data-m aria-label="Copy or delete">•••</button></footer></div>`}).join(''):'<p>Your drawings will show up here.</p>'}
